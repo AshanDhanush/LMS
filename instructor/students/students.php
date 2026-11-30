@@ -84,6 +84,30 @@ $students = array_values(array_filter($students, static function (array $s) use 
     return !$cohortFilter || isset($cohortNames[(int) $s['id']][$cohortFilter]);
 }));
 
+const INSTRUCTOR_STUDENTS_PER_PAGE = 25;
+$filteredTotal = count($students);
+$studentPage = max(1, (int) ($_GET['page'] ?? 1));
+$studentTotalPages = max(1, (int) ceil($filteredTotal / INSTRUCTOR_STUDENTS_PER_PAGE));
+if ($studentPage > $studentTotalPages) {
+    $studentPage = $studentTotalPages;
+}
+$studentOffset = ($studentPage - 1) * INSTRUCTOR_STUDENTS_PER_PAGE;
+$pagedStudents = array_slice($students, $studentOffset, INSTRUCTOR_STUDENTS_PER_PAGE);
+
+$studentPageUrl = static function (int $p) use ($courseId, $search, $cohortFilter): string {
+    $params = ['page' => $p];
+    if ($courseId > 0) {
+        $params['course_id'] = $courseId;
+    }
+    if ($search !== '') {
+        $params['q'] = $search;
+    }
+    if ($cohortFilter) {
+        $params['cohort_id'] = $cohortFilter;
+    }
+    return 'instructor/students/students.php?' . http_build_query($params);
+};
+
 $csrfToken = assessmentCsrfToken();
 $pct = static fn ($v): string => $v === null ? '–' : number_format((float) $v, 1) . '%';
 $activeTab = 'students';
@@ -160,7 +184,7 @@ require __DIR__ . '/_chrome_top.php';
                     <?= $totalStudents === 0 ? 'No students are enrolled in this course yet.' : 'No students match this filter.' ?>
                 </p>
             <?php else: ?>
-                <p class="ins-report-summary"><strong><?= count($students) ?></strong> of <?= $totalStudents ?> students</p>
+                <p class="ins-report-summary">Showing <strong><?= count($pagedStudents) ?></strong> of <strong><?= $filteredTotal ?></strong> student<?= $filteredTotal === 1 ? '' : 's' ?><?= $filteredTotal !== $totalStudents ? ' (filtered from ' . $totalStudents . ' total)' : '' ?></p>
                 <div class="ins-table-wrap">
                     <table class="ins-table">
                         <thead>
@@ -174,7 +198,7 @@ require __DIR__ . '/_chrome_top.php';
                             </tr>
                         </thead>
                         <tbody>
-                        <?php foreach ($students as $s): ?>
+                        <?php foreach ($pagedStudents as $s): ?>
                             <tr>
                                 <td><strong><?= $e($s['name']) ?></strong><br><small><?= $e($s['email']) ?></small></td>
                                 <td>
@@ -207,6 +231,18 @@ require __DIR__ . '/_chrome_top.php';
                         </tbody>
                     </table>
                 </div>
+
+                <?php if ($studentTotalPages > 1): ?>
+                <nav class="ins-pager" aria-label="Student list pagination">
+                    <?php if ($studentPage > 1): ?>
+                        <a class="ins-btn" href="<?= $e(url($studentPageUrl($studentPage - 1))) ?>">&larr; Previous</a>
+                    <?php endif; ?>
+                    <span class="ins-pager__info">Page <?= $studentPage ?> of <?= $studentTotalPages ?></span>
+                    <?php if ($studentPage < $studentTotalPages): ?>
+                        <a class="ins-btn" href="<?= $e(url($studentPageUrl($studentPage + 1))) ?>">Next &rarr;</a>
+                    <?php endif; ?>
+                </nav>
+                <?php endif; ?>
             <?php endif; ?>
         </section>
 

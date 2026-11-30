@@ -69,6 +69,18 @@ foreach ($courses as $course) {
     $totalQuizzes += (int) $course['quiz_count'];
 }
 
+const ASSIGN_COURSES_PER_PAGE = 25;
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$totalPages = max(1, (int) ceil($totalCourses / ASSIGN_COURSES_PER_PAGE));
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+$pagedCourses = array_slice($courses, ($page - 1) * ASSIGN_COURSES_PER_PAGE, ASSIGN_COURSES_PER_PAGE);
+
+$coursesPageUrl = static function (int $p): string {
+    return url('instructor/assignment and grading/assignments_and_grading.php?' . http_build_query(['page' => $p]));
+};
+
 $pageTitle = 'Assignments and Quizzes';
 
 ?>
@@ -169,7 +181,7 @@ $pageTitle = 'Assignments and Quizzes';
 
         <!-- Course cards -->
         <section class="ins-assess-grid" aria-label="Courses">
-            <?php foreach ($courses as $course): ?>
+            <?php foreach ($pagedCourses as $course): ?>
                 <article
                     class="ins-assess-card"
                     data-assess-card
@@ -240,6 +252,18 @@ $pageTitle = 'Assignments and Quizzes';
                 </article>
             <?php endforeach; ?>
         </section>
+
+        <?php if ($totalPages > 1): ?>
+        <nav class="ins-pager" aria-label="Course list pagination">
+            <?php if ($page > 1): ?>
+                <a class="ins-btn" href="<?= assessmentsPageEscape($coursesPageUrl($page - 1)) ?>">&larr; Previous</a>
+            <?php endif; ?>
+            <span class="ins-pager__info">Page <?= $page ?> of <?= $totalPages ?></span>
+            <?php if ($page < $totalPages): ?>
+                <a class="ins-btn" href="<?= assessmentsPageEscape($coursesPageUrl($page + 1)) ?>">Next &rarr;</a>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
 
         <p id="assessNoResults" class="ins-curr-empty-state" hidden>
             No courses match your search.

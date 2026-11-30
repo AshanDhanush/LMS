@@ -70,6 +70,24 @@ if (!isset($counts[$filter])) {
 }
 $shown = $filter === 'all' ? $rows : array_values(array_filter($rows, static fn (array $r): bool => $r['state'] === $filter));
 
+const ASSIGNMENT_SUBMISSIONS_PER_PAGE = 25;
+$totalShown = count($shown);
+$subPage = max(1, (int) ($_GET['page'] ?? 1));
+$subTotalPages = max(1, (int) ceil($totalShown / ASSIGNMENT_SUBMISSIONS_PER_PAGE));
+if ($subPage > $subTotalPages) {
+    $subPage = $subTotalPages;
+}
+$subOffset = ($subPage - 1) * ASSIGNMENT_SUBMISSIONS_PER_PAGE;
+$pagedShown = array_slice($shown, $subOffset, ASSIGNMENT_SUBMISSIONS_PER_PAGE);
+
+$submissionPageUrl = static function (int $p) use ($assignmentId, $filter): string {
+    $params = ['id' => $assignmentId, 'page' => $p];
+    if ($filter !== 'all') {
+        $params['filter'] = $filter;
+    }
+    return url('instructor/assignment and grading/assignment_submissions.php?' . http_build_query($params));
+};
+
 $e = static fn (mixed $v): string => assessmentFormEscape($v);
 $listUrl   = url('instructor/assignment-grading/list/' . $courseId . '?type=assignment');
 $selfUrl   = static fn (string $f): string => url('instructor/assignment-grading/submissions/' . (int) $_GET['id'] . ($f === 'all' ? '' : '?filter=' . $f));
@@ -144,7 +162,7 @@ $flashGraded = isset($_GET['graded']);
                         </tr>
                     </thead>
                     <tbody>
-                    <?php foreach ($shown as $row): ?>
+                    <?php foreach ($pagedShown as $row): ?>
                         <tr>
                             <td>
                                 <span class="ins-person">
@@ -185,6 +203,17 @@ $flashGraded = isset($_GET['graded']);
                     </tbody>
                 </table>
             </div>
+            <?php if ($subTotalPages > 1): ?>
+            <nav class="ins-pager" aria-label="Submissions pagination">
+                <?php if ($subPage > 1): ?>
+                    <a class="ins-btn" href="<?= $e($submissionPageUrl($subPage - 1)) ?>">&larr; Previous</a>
+                <?php endif; ?>
+                <span class="ins-pager__info">Page <?= $subPage ?> of <?= $subTotalPages ?></span>
+                <?php if ($subPage < $subTotalPages): ?>
+                    <a class="ins-btn" href="<?= $e($submissionPageUrl($subPage + 1)) ?>">Next &rarr;</a>
+                <?php endif; ?>
+            </nav>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 

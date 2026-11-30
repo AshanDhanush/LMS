@@ -33,7 +33,7 @@ function auditDate(mixed $value): ?string
     return ($date && $date->format('Y-m-d') === $value) ? $value : null;
 }
 
-const AUDIT_PER_PAGE = 30;
+const AUDIT_PER_PAGE = 25;
 const AUDIT_ENTITIES = ['user' => 'Users', 'course' => 'Courses', 'category' => 'Categories'];
 
 $loadError = false;

@@ -9,11 +9,11 @@ function envValue(string $name, string $default = ''): string
     return ($value === false || $value === '') ? $default : (string) $value;
 }
 
-define('DB_HOST', envValue('DB_HOST', 'lms-ashan-db.mysql.database.azure.com'));
+define('DB_HOST', envValue('DB_HOST', 'sql101.infinityfree.com'));
 define('DB_PORT', envValue('DB_PORT', '3306'));
-define('DB_NAME', envValue('DB_NAME', 'lms_db'));
-define('DB_USER', envValue('DB_USER', ''));
-define('DB_PASS', envValue('DB_PASS', ''));
+define('DB_NAME', envValue('DB_NAME', 'if0_43548679_lms_db'));
+define('DB_USER', envValue('DB_USER', 'if0_43548679'));
+define('DB_PASS', envValue('DB_PASS', 'JEXAmH1g2bB2K'));
 
 // true on your computer. On Azure we set IS_LOCAL=false.
 define('IS_LOCAL', filter_var(envValue('IS_LOCAL', 'true'), FILTER_VALIDATE_BOOLEAN));

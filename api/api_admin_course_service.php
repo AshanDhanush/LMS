@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../api/data_cleanup.php';   // deletes children by hand (no foreign keys)
 
-const ADMIN_COURSE_PER_PAGE = 15;
+const ADMIN_COURSE_PER_PAGE = 25;
 
 const ADMIN_COURSE_SORTS = [
     'newest'   => 'c.created_at DESC, c.id DESC',

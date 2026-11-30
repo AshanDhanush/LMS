@@ -450,6 +450,11 @@
     grid-template-columns: minmax(0, 1.12fr) minmax(340px, 0.88fr);
   }
 
+  .profile-side-column {
+    position: sticky;
+    top: calc(var(--topbar-h, 64px) + var(--space-4));
+  }
+
   .profile-layout--single {
     grid-template-columns: minmax(0, 1fr);
   }

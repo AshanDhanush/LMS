@@ -2482,6 +2482,9 @@ a.ins-btn--primary:hover {
             display: grid;
             gap: 18px;
             min-width: 0;
+            position: sticky;
+            top: 76px;
+            align-self: start;
         }
 
         .ins-widget {
@@ -3418,4 +3421,30 @@ a.ins-chip {
     -webkit-overflow-scrolling: touch;
     scrollbar-width: thin;
   }
+}
+
+/* ---------- Pagination ---------- */
+.ins-pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.ins-pager__info {
+  font-size: 0.875rem;
+  color: var(--n-muted, #94a3b8);
+  font-weight: 500;
+}
+
+.ins-pager .ins-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 0.875rem;
 }

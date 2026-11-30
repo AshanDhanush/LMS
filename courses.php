@@ -98,6 +98,7 @@ $navIcon = static function (string $name): string {
                 </a>
                 <span class="topbar__pill">Student</span>
                 <span class="topbar__spacer"></span>
+                <?php require_once __DIR__ . '/includes/notifications_bell.php'; notificationsBell(); ?>
                 <a class="topbar__user" href="<?= $e(url('profile.php')) ?>" aria-label="View profile for <?= $e($studentName) ?>">
                     <span class="topbar__avatar" aria-hidden="true"><?= $e($initials ?: '?') ?></span>
                     <span class="topbar__user-name"><?= $e($studentName) ?></span>

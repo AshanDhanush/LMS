@@ -121,19 +121,36 @@ if ($pdo && ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 }
 
 /* ---------------- Load the list ---------------- */
+const ADMIN_CATEGORIES_PER_PAGE = 25;
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$totalCategories = 0;
+$totalPages = 1;
 $categories = [];
+
 if ($pdo) {
     try {
-        $categories = $pdo->query(
+        $totalCategories = (int) $pdo->query('SELECT COUNT(*) FROM categories')->fetchColumn();
+        $totalPages = max(1, (int) ceil($totalCategories / ADMIN_CATEGORIES_PER_PAGE));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * ADMIN_CATEGORIES_PER_PAGE;
+
+        $stmt = $pdo->prepare(
             "SELECT cat.id, cat.name, COUNT(c.id) AS courses, COALESCE(SUM(c.status = 'published'), 0) AS published
              FROM categories cat LEFT JOIN courses c ON c.category_id = cat.id
-             GROUP BY cat.id, cat.name ORDER BY cat.name ASC"
-        )->fetchAll();
+             GROUP BY cat.id, cat.name ORDER BY cat.name ASC
+             LIMIT :limit OFFSET :offset"
+        );
+        $stmt->bindValue(':limit', ADMIN_CATEGORIES_PER_PAGE, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        $categories = $stmt->fetchAll();
     } catch (Throwable $error) {
         error_log('Admin categories failed to load: ' . $error->getMessage());
         $loadError = true;
     }
 }
+
+$categoryPageUrl = static fn (int $p): string => url('admin/categories' . ($p > 1 ? '?page=' . $p : ''));
 
 $csrfToken       = adminCsrfToken();
 $adminPageTitle  = 'Categories | Learning Hub Admin';
@@ -177,7 +194,7 @@ require __DIR__ . '/header.php';
                 <section class="admin-card" aria-labelledby="category-list-title">
                     <div class="admin-card__head">
                         <h2 id="category-list-title">All categories</h2>
-                        <span class="admin-card__note"><?= count($categories) ?> in total</span>
+                        <span class="admin-card__note"><?= $totalCategories ?> in total<?= $totalPages > 1 ? ', page ' . $page . ' of ' . $totalPages : '' ?></span>
                     </div>
                     <?php if (!$categories): ?>
                         <p class="admin-empty">No categories yet. Add the first one above.</p>
@@ -215,6 +232,18 @@ require __DIR__ . '/header.php';
                                 </tbody>
                             </table>
                         </div>
+
+                        <?php if ($totalPages > 1): ?>
+                            <nav class="admin-pager" aria-label="Pages">
+                                <?php if ($page > 1): ?>
+                                    <a class="admin-btn" href="<?= h($categoryPageUrl($page - 1)) ?>">&larr; Previous</a>
+                                <?php endif; ?>
+                                <span>Page <?= $page ?> of <?= $totalPages ?></span>
+                                <?php if ($page < $totalPages): ?>
+                                    <a class="admin-btn" href="<?= h($categoryPageUrl($page + 1)) ?>">Next &rarr;</a>
+                                <?php endif; ?>
+                            </nav>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </section>
                 <?php endif; ?>

@@ -211,5 +211,10 @@
 @media (min-width: 1024px) {
   .assignment-layout {
     grid-template-columns: 1fr 380px;
+    align-items: start;
+  }
+  .assignment-layout aside {
+    position: sticky;
+    top: calc(var(--topbar-h, 64px) + var(--space-4));
   }
 }

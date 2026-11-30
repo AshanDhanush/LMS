@@ -338,10 +338,25 @@ img.admin-user__avatar { object-fit: cover; }
 
 /* ---------- Page ---------- */
 .admin-shell { width: min(1440px, 100%); margin: 0 auto; display: flex; flex: 1; min-width: 0; }
-.admin-sidebar { width: 220px; flex: none; display: flex; flex-direction: column; padding: 24px 16px; border-right: 1px solid var(--a-border); }
-.admin-sidebar__nav { position: sticky; top: 88px; display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: calc(100vh - 112px); }
-.admin-sidebar__nav form { margin: 0; }
-/*.admin-sidebar__nav form:last-child { mar }*/
+.admin-sidebar {
+  width: 220px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding: 24px 16px;
+  border-right: 1px solid var(--a-border);
+  position: sticky;
+  top: 64px;
+  height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+.admin-sidebar__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+.admin-sidebar__nav form:last-child { margin-top: auto; }
 .admin-sidebar__link {
   width: 100%; min-height: 44px; display: flex; align-items: center;
   gap: 16px; padding: 0 14px; border: 0; border-radius: var(--radius);

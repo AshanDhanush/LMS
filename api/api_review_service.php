@@ -12,7 +12,7 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 */
 
-const REVIEW_PER_PAGE = 10;
+const REVIEW_PER_PAGE = 25;
 
 const REVIEW_SORTS = [
     'newest'  => 'COALESCE(e.reviewed_at, e.enrolled_at) DESC, e.id DESC',

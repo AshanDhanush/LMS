@@ -28,6 +28,7 @@ $showInstructorProfile = $profileViewer['role'] === 'instructor';
             <span>Learning Hub</span>
         </a>
         <span class="topbar__spacer"></span>
+        <?php require_once __DIR__ . '/includes/notifications_bell.php'; notificationsBell(); ?>
         <a class="btn btn-outline btn-sm" href="<?= htmlspecialchars(url(dashboardPath((string) $profileViewer['role'])), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">Back to dashboard</a>
     </header>
 

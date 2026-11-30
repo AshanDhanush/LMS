@@ -55,9 +55,12 @@ function postedIds(string $key): array
 }
 
 const ENROL_PICKER_LIMIT = 200;
+const ENROLLED_STUDENTS_PER_PAGE = 25;
 
 $courseId  = filter_var($_GET['course_id'] ?? $_POST['course_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) ?: null;
 $pageError = '';
+$enrolledPage = max(1, (int) ($_GET['page'] ?? 1));
+$enrolledTotalPages = 1;
 $loadError = false;
 $pdo       = null;
 $course    = null;
@@ -189,14 +192,24 @@ if ($pdo && $course && !$loadError) {
             $capacity = $value === null || $value === false ? null : (int) $value;
         }
 
+        $enrolledTotalPages = max(1, (int) ceil(max(0, $enrolledCount) / ENROLLED_STUDENTS_PER_PAGE));
+        if ($enrolledPage > $enrolledTotalPages) {
+            $enrolledPage = $enrolledTotalPages;
+        }
+        $enrolledOffset = ($enrolledPage - 1) * ENROLLED_STUDENTS_PER_PAGE;
+
         $list = $pdo->prepare(
             'SELECT u.id, u.name, u.email, u.status, e.enrolled_at, e.completed_at
              FROM enrollments e
              JOIN users u ON u.id = e.user_id
              WHERE e.course_id = :course
-             ORDER BY u.name ASC, u.id ASC'
+             ORDER BY u.name ASC, u.id ASC
+             LIMIT :limit OFFSET :offset'
         );
-        $list->execute(['course' => $course['id']]);
+        $list->bindValue(':course', $course['id'], PDO::PARAM_INT);
+        $list->bindValue(':limit', ENROLLED_STUDENTS_PER_PAGE, PDO::PARAM_INT);
+        $list->bindValue(':offset', $enrolledOffset, PDO::PARAM_INT);
+        $list->execute();
         $enrolledStudents = $list->fetchAll();
 
         $sql = "SELECT u.id, u.name, u.email FROM users u
@@ -345,6 +358,17 @@ require __DIR__ . '/header.php';
                                 </tbody>
                             </table>
                         </div>
+                        <?php if ($enrolledTotalPages > 1): ?>
+                            <nav class="admin-pager" aria-label="Enrolled students pagination">
+                                <?php if ($enrolledPage > 1): ?>
+                                    <a class="admin-btn admin-btn--inline" href="<?= h($selfUrl(['page' => $enrolledPage - 1])) ?>">&larr; Previous</a>
+                                <?php endif; ?>
+                                <span class="admin-pager__info">Page <?= $enrolledPage ?> of <?= $enrolledTotalPages ?></span>
+                                <?php if ($enrolledPage < $enrolledTotalPages): ?>
+                                    <a class="admin-btn admin-btn--inline" href="<?= h($selfUrl(['page' => $enrolledPage + 1])) ?>">Next &rarr;</a>
+                                <?php endif; ?>
+                            </nav>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </section>
 

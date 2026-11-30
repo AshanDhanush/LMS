@@ -18,7 +18,7 @@ require_once __DIR__ . '/../includes/config.php';
 require_once __DIR__ . '/../includes/notifications.php';
 require_once __DIR__ . '/../includes/capacity.php';
 
-const CATALOG_PER_PAGE = 9;
+const CATALOG_PER_PAGE = 25;
 
 function catalog_json(int $code, array $payload): never
 {

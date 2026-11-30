@@ -106,7 +106,7 @@ if ($pdo && !$notReady && !$loadError) {
                  JOIN users u ON u.id = c.instructor_id
                  LEFT JOIN categories cat ON cat.id = c.category_id';
         $pending = $pdo->query($base . " WHERE c.status = 'pending' ORDER BY c.submitted_at ASC, c.id ASC")->fetchAll();
-        $recent  = $pdo->query($base . ' WHERE c.reviewed_at IS NOT NULL ORDER BY c.reviewed_at DESC LIMIT 10')->fetchAll();
+        $recent  = $pdo->query($base . ' WHERE c.reviewed_at IS NOT NULL ORDER BY c.reviewed_at DESC LIMIT 25')->fetchAll();
 
         // Lesson titles per pending course, so the admin can see what is inside
         $lessonStmt = $pdo->prepare('SELECT title, type FROM lessons WHERE course_id = :id ORDER BY position ASC, id ASC');
@@ -212,7 +212,7 @@ require __DIR__ . '/header.php';
                 </section>
 
                 <section class="admin-card" aria-labelledby="recent-title">
-                    <div class="admin-card__head"><h2 id="recent-title">Recently reviewed</h2><span class="admin-card__note">Last 10</span></div>
+                    <div class="admin-card__head"><h2 id="recent-title">Recently reviewed</h2><span class="admin-card__note">Last 25</span></div>
                     <?php if (!$recent): ?>
                         <p class="admin-empty">No course has been reviewed yet.</p>
                     <?php else: ?>

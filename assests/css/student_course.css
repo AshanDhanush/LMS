@@ -589,6 +589,11 @@ a.path-row:hover {
 @media (min-width: 1024px) {
   .course-overview {
     grid-template-columns: 1fr 320px;
+    align-items: start;
+  }
+  .course-overview__side {
+    position: sticky;
+    top: calc(var(--topbar-h, 64px) + var(--space-3));
   }
   .lesson-layout {
     grid-template-columns: 1fr 340px;

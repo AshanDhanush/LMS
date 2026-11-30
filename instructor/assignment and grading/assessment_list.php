@@ -49,6 +49,27 @@ $stmt = $pdo->prepare(
 $stmt->execute(['course_id' => $courseId]);
 $quizzes = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+const ASSESSMENTS_PER_PAGE = 25;
+$currentPage = max(1, (int) ($_GET['page'] ?? 1));
+
+$assignTotal = count($assignments);
+$assignTotalPages = max(1, (int) ceil($assignTotal / ASSESSMENTS_PER_PAGE));
+$assignPage = min($currentPage, $assignTotalPages);
+$pagedAssignments = array_slice($assignments, ($assignPage - 1) * ASSESSMENTS_PER_PAGE, ASSESSMENTS_PER_PAGE);
+
+$quizTotal = count($quizzes);
+$quizTotalPages = max(1, (int) ceil($quizTotal / ASSESSMENTS_PER_PAGE));
+$quizPage = min($currentPage, $quizTotalPages);
+$pagedQuizzes = array_slice($quizzes, ($quizPage - 1) * ASSESSMENTS_PER_PAGE, ASSESSMENTS_PER_PAGE);
+
+$assessPageUrl = static function (int $p, string $t) use ($courseId): string {
+    return url('instructor/assignment and grading/assessment_list.php?' . http_build_query([
+        'course_id' => $courseId,
+        'type' => $t,
+        'page' => $p,
+    ]));
+};
+
 $csrfToken = assessmentCsrfToken();
 $flashKey = null;
 foreach (['added', 'updated', 'deleted'] as $key) {
@@ -142,7 +163,7 @@ $pageTitle = 'Assignments and Quizzes';
         <?php endif; ?>
 
         <section class="ins-assess-items" aria-label="Assignments">
-            <?php foreach ($assignments as $item): ?>
+            <?php foreach ($pagedAssignments as $item): ?>
                 <?php $isPast = strtotime((string) $item['due_date']) < time(); ?>
                 <article class="ins-assess-item">
                     <header class="ins-assess-item__head">
@@ -183,6 +204,18 @@ $pageTitle = 'Assignments and Quizzes';
             <?php endforeach; ?>
         </section>
 
+        <?php if ($assignTotalPages > 1): ?>
+        <nav class="ins-pager" aria-label="Assignments pagination">
+            <?php if ($assignPage > 1): ?>
+                <a class="ins-btn" href="<?= assessmentFormEscape($assessPageUrl($assignPage - 1, 'assignment')) ?>">&larr; Previous</a>
+            <?php endif; ?>
+            <span class="ins-pager__info">Page <?= $assignPage ?> of <?= $assignTotalPages ?></span>
+            <?php if ($assignPage < $assignTotalPages): ?>
+                <a class="ins-btn" href="<?= assessmentFormEscape($assessPageUrl($assignPage + 1, 'assignment')) ?>">Next &rarr;</a>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
+
     <?php else: ?>
 
         <?php if (!$quizzes): ?>
@@ -193,7 +226,7 @@ $pageTitle = 'Assignments and Quizzes';
         <?php endif; ?>
 
         <section class="ins-assess-items" aria-label="Quizzes">
-            <?php foreach ($quizzes as $item): ?>
+            <?php foreach ($pagedQuizzes as $item): ?>
                 <?php
                 $availability = quizAvailability($item['start_time'] ?? null, $item['end_time'] ?? null);
                 [$availabilityText, $availabilityClass] = $availabilityLabels[$availability];
@@ -271,6 +304,18 @@ $pageTitle = 'Assignments and Quizzes';
                 </article>
             <?php endforeach; ?>
         </section>
+
+        <?php if ($quizTotalPages > 1): ?>
+        <nav class="ins-pager" aria-label="Quizzes pagination">
+            <?php if ($quizPage > 1): ?>
+                <a class="ins-btn" href="<?= assessmentFormEscape($assessPageUrl($quizPage - 1, 'quiz')) ?>">&larr; Previous</a>
+            <?php endif; ?>
+            <span class="ins-pager__info">Page <?= $quizPage ?> of <?= $quizTotalPages ?></span>
+            <?php if ($quizPage < $quizTotalPages): ?>
+                <a class="ins-btn" href="<?= assessmentFormEscape($assessPageUrl($quizPage + 1, 'quiz')) ?>">Next &rarr;</a>
+            <?php endif; ?>
+        </nav>
+        <?php endif; ?>
 
     <?php endif; ?>
 

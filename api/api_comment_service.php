@@ -12,7 +12,7 @@ declare(strict_types=1);
 |--------------------------------------------------------------------------
 */
 
-const COMMENT_PER_PAGE = 10;
+const COMMENT_PER_PAGE = 25;
 
 /**
  * Read and clean the filter form (GET).

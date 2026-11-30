@@ -1908,8 +1908,8 @@ a.course-card:hover .course-card__thumb img { transform: scale(1.04); }
   .filters .filter-chips { grid-column: 1 / -1; }
 }
 
-/* Desktop (1080px): permanent sidebar, wider layouts */
-@media (min-width: 1080px) {
+/* Desktop (900px and up): permanent fixed sidebar, wider layouts */
+@media (min-width: 900px) {
   .sidebar { transform: none; width: var(--sidebar-w); box-shadow: none; transition: width 0.2s var(--ease); }
   .sidebar-overlay { display: none; }
   .app-main { margin-left: var(--sidebar-w); transition: margin-left 0.2s var(--ease); }

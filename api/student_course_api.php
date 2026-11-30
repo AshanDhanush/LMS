@@ -15,7 +15,7 @@ require_once __DIR__ . '/../includes/student_course_common.php';
 require_once __DIR__ . '/api_quiz_service.php';
 require_once __DIR__ . '/../includes/notifications.php';
 
-const SC_REVIEWS_PER_PAGE = 5;
+const SC_REVIEWS_PER_PAGE = 25;
 const SC_REVIEW_MAX = 500;
 
 [$pdo, $user] = sc_api_start();

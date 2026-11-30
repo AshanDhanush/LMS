@@ -464,12 +464,18 @@ $sortKey      = is_string($_GET['sort'] ?? null) && isset(ADMIN_USER_SORTS[$_GET
 $sortDir      = ($_GET['dir'] ?? '') === 'asc' ? 'asc' : 'desc';
 $usersFiltered = $userSearch !== '' || $filterRole !== '' || $filterStatus !== '';
 
+const ADMIN_USERS_PER_PAGE = 25;
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$totalUsers = 0;
+$totalPages = 1;
+
 /** Address of this page with the current filters and sorting, plus any changes in $over. */
-$usersUrl = static function (array $over = []) use ($userSearch, $filterRole, $filterStatus, $sortKey, $sortDir): string {
+$usersUrl = static function (array $over = []) use ($userSearch, $filterRole, $filterStatus, $sortKey, $sortDir, $page): string {
     $query = array_filter(array_merge([
         'q' => $userSearch, 'role' => $filterRole, 'status' => $filterStatus,
         'sort' => $sortKey !== 'joined' || $sortDir !== 'desc' ? $sortKey : null,
         'dir'  => $sortKey !== 'joined' || $sortDir !== 'desc' ? $sortDir : null,
+        'page' => $page > 1 ? $page : null,
     ], $over), static fn($value): bool => $value !== null && $value !== '');
 
     return url('admin/users' . ($query ? '?' . http_build_query($query) : ''));
@@ -492,11 +498,21 @@ try {
         $params['status'] = $filterStatus;
     }
 
+    $countQuery = 'SELECT COUNT(*) FROM users'
+        . ($where ? ' WHERE ' . implode(' AND ', $where) : '');
+    $countStmt = db()->prepare($countQuery);
+    $countStmt->execute($params);
+    $totalUsers = (int) $countStmt->fetchColumn();
+
+    $totalPages = max(1, (int) ceil($totalUsers / ADMIN_USERS_PER_PAGE));
+    $page = min($page, $totalPages);
+    $offset = ($page - 1) * ADMIN_USERS_PER_PAGE;
+
     $column = ADMIN_USER_SORTS[$sortKey];
     $direction = $sortDir === 'asc' ? 'ASC' : 'DESC';
     $userQuery = 'SELECT id, name, username, email, role, status, created_at FROM users'
         . ($where ? ' WHERE ' . implode(' AND ', $where) : '')
-        . " ORDER BY $column $direction, id $direction LIMIT 100";
+        . " ORDER BY $column $direction, id $direction LIMIT " . ADMIN_USERS_PER_PAGE . " OFFSET $offset";
     $loadUsers = db()->prepare($userQuery);
     $loadUsers->execute($params);
     $users = $loadUsers->fetchAll();
@@ -668,7 +684,7 @@ require __DIR__ . '/header.php';
                 <section class="admin-card admin-users-list" aria-labelledby="users-list-title">
                     <div class="admin-card__head">
                         <h2 id="users-list-title"><?= $usersFiltered ? 'Matching users' : 'Existing users' ?></h2>
-                        <span class="admin-card__note"><?= $usersFiltered ? count($users) . ' found (up to 100)' : 'Up to 100 shown' ?></span>
+                        <span class="admin-card__note"><?= $totalUsers ?> user<?= $totalUsers === 1 ? '' : 's' ?><?= $totalPages > 1 ? ', page ' . $page . ' of ' . $totalPages : '' ?></span>
                     </div>
                     <form class="admin-filter-form" method="get" action="<?= h(url('admin/users')) ?>">
                         <div class="admin-user-form__field">
@@ -796,6 +812,18 @@ require __DIR__ . '/header.php';
                                 </tbody>
                             </table>
                         </div>
+
+                        <?php if ($totalPages > 1): ?>
+                            <nav class="admin-pager" aria-label="Pages">
+                                <?php if ($page > 1): ?>
+                                    <a class="admin-btn" href="<?= h($usersUrl(['page' => $page - 1])) ?>">&larr; Previous</a>
+                                <?php endif; ?>
+                                <span>Page <?= $page ?> of <?= $totalPages ?></span>
+                                <?php if ($page < $totalPages): ?>
+                                    <a class="admin-btn" href="<?= h($usersUrl(['page' => $page + 1])) ?>">Next &rarr;</a>
+                                <?php endif; ?>
+                            </nav>
+                        <?php endif; ?>
                     <?php endif; ?>
                 </section>
             </div>

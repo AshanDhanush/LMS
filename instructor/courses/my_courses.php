@@ -103,35 +103,52 @@ $editCourseHref = 'instructor/courses/courses_edit_form';       // address of th
 /* ==========================================================================
    Load this instructor's courses (the query only returns THEIR courses)
    ========================================================================== */
+const INSTRUCTOR_COURSES_PER_PAGE = 25;
+
 $instructorId = (int) $user['id'];
 $courses = [];
+$totalCourses = 0;
+$page = max(1, (int) ($_GET['page'] ?? 1));
+$totalPages = 1;
 $pendingTotal = 0;
 $loadError = false;
 
 try {
     $pdo = db();
 
-   
-$stmt = $pdo->prepare(
-    'SELECT c.id, c.title, c.thumbnail, c.status, c.created_at,
-            (SELECT COUNT(*)
-             FROM enrollments e
-             WHERE e.course_id = c.id) AS enrolled,
+    $countStmt = $pdo->prepare('SELECT COUNT(*) FROM courses WHERE instructor_id = ?');
+    $countStmt->execute([$instructorId]);
+    $totalCourses = (int) $countStmt->fetchColumn();
 
-            (SELECT COUNT(*)
-             FROM modules m
-             WHERE m.course_id = c.id) AS modules,
+    $totalPages = max(1, (int) ceil($totalCourses / INSTRUCTOR_COURSES_PER_PAGE));
+    if ($page > $totalPages) {
+        $page = $totalPages;
+    }
+    $offset = ($page - 1) * INSTRUCTOR_COURSES_PER_PAGE;
 
-            (SELECT COUNT(*)
-             FROM lessons l
-             WHERE l.course_id = c.id) AS lessons
+    $stmt = $pdo->prepare(
+        'SELECT c.id, c.title, c.thumbnail, c.status, c.created_at,
+                (SELECT COUNT(*)
+                 FROM enrollments e
+                 WHERE e.course_id = c.id) AS enrolled,
 
-     FROM courses c
-     WHERE c.instructor_id = ?
-     ORDER BY c.created_at DESC, c.id DESC'
-);
+                (SELECT COUNT(*)
+                 FROM modules m
+                 WHERE m.course_id = c.id) AS modules,
 
-    $stmt->execute([$instructorId]);
+                (SELECT COUNT(*)
+                 FROM lessons l
+                 WHERE l.course_id = c.id) AS lessons
+
+         FROM courses c
+         WHERE c.instructor_id = :instructor_id
+         ORDER BY c.created_at DESC, c.id DESC
+         LIMIT :limit OFFSET :offset'
+    );
+    $stmt->bindValue(':instructor_id', $instructorId, PDO::PARAM_INT);
+    $stmt->bindValue(':limit', INSTRUCTOR_COURSES_PER_PAGE, PDO::PARAM_INT);
+    $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+    $stmt->execute();
     $courses = $stmt->fetchAll();
 
     // Submissions without a mark, for the badge in the menu
@@ -147,6 +164,10 @@ $stmt = $pdo->prepare(
     error_log('Instructor courses failed to load: ' . $error->getMessage());
     $loadError = true;
 }
+
+$coursePageUrl = static function (int $p): string {
+    return 'instructor/courses/my_courses.php?' . http_build_query(['page' => $p]);
+};
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -190,7 +211,7 @@ $stmt = $pdo->prepare(
                 <!-- ========== Course list ========== -->
                 <section class="ins-card" aria-labelledby="courses-title">
                     <div class="ins-card__head">
-                        <h2 id="courses-title">All courses (<?= count($courses) ?>)</h2>
+                        <h2 id="courses-title">All courses (<?= $totalCourses ?>)</h2>
 
                         <?php if ($courses): ?>
                         <div class="ins-filters">
@@ -275,6 +296,18 @@ $stmt = $pdo->prepare(
                         </div>
                         <?php endforeach; ?>
                     </div>
+
+                    <?php if ($totalPages > 1): ?>
+                    <nav class="ins-pager" aria-label="Course list pagination">
+                        <?php if ($page > 1): ?>
+                            <a class="ins-btn" href="<?= h(url($coursePageUrl($page - 1))) ?>">&larr; Previous</a>
+                        <?php endif; ?>
+                        <span class="ins-pager__info">Page <?= $page ?> of <?= $totalPages ?></span>
+                        <?php if ($page < $totalPages): ?>
+                            <a class="ins-btn" href="<?= h(url($coursePageUrl($page + 1))) ?>">Next &rarr;</a>
+                        <?php endif; ?>
+                    </nav>
+                    <?php endif; ?>
 
                     <p class="ins-empty" id="courseNoMatch" hidden>No courses match your filter.</p>
                     <?php endif; ?>
